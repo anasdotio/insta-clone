@@ -81,3 +81,24 @@ export const loginUser = async (req, res, next) => {
     next(err);
   }
 };
+
+export const getMe = async (req, res, next) => {
+  try {
+    const user = await userModel.findById(req.user.id).select("-password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const data = {
+      id: user._id,
+      username: user.username,
+      email: user.email,
+      bio: user.bio,
+      profilePicture: user.profilePicture,
+    };
+
+    return res.status(200).json({ message: "User fetched successfully", data });
+  } catch (err) {
+    next(err);
+  }
+};

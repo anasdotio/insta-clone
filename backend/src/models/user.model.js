@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema({
   },
   profilePicture: {
     type: String,
-    default: "",
+    default: "https://media.redgifs.com/DiligentDarkmagentaButterfly-large.jpg",
   },
 });
 
