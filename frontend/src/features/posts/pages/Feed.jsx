@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { usePost } from "../hooks/usePost";
 import Post from "../components/Post";
 import FeedHeader from "../components/FeedHeader";
+import FollowSideBar from "../../follow/pages/FollowSideBar";
 
 const Feed = () => {
   const { loading, feed, handleFeed } = usePost();
@@ -11,8 +12,9 @@ const Feed = () => {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#141414] px-4 py-8 text-[#f5f5f5] sm:px-6 sm:py-12 flex flex-col items-center">
-      <div className="mx-auto w-full max-w-xl">
+    <main className="min-h-screen bg-[#141414]  text-[#f5f5f5]  flex ">
+      <FollowSideBar />
+      <div className="mx-auto w-full max-w-xl flex flex-col  flex-1">
         <FeedHeader />
         {loading ? (
           <div className="flex flex-col gap-8" aria-label="Loading feed">

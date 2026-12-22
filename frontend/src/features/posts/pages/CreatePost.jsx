@@ -26,7 +26,7 @@ const CreatePost = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#141414] px-4 py-8 text-[#f5f5f5] sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#141414] py-2 text-[#f5f5f5]">
       <div className="mx-auto w-full max-w-2xl">
         <Link
           to="/"

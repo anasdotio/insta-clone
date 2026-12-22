@@ -84,7 +84,7 @@ const Post = ({ post }) => {
               <path d="M12 21s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.9A4.5 4.5 0 0 1 20 10c0 6.1-8 11-8 11Z" />
             </svg>
           </span>
-          {post.isLiked ? "Unlike" : "Like"}
+          {/*{post.isLiked ? "Unlike" : "Like"}*/}
         </button>
         <span className="text-sm text-zinc-400">
           {post.likesCount} {post.likesCount === 1 ? "like" : "likes"}

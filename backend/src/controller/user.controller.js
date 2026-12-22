@@ -72,3 +72,17 @@ export const followersList = async (req, res, next) => {
     next(err);
   }
 };
+
+export const getAllUsers = async (req, res, next) => {
+  try {
+    const users = await userModel.find({}).sort({ createdAt: -1 });
+    if (!users) {
+      return res.status(404).json({ message: "No users found" });
+    }
+    return res
+      .status(200)
+      .json({ message: "Users fetched successfully", data: users });
+  } catch (err) {
+    next(err);
+  }
+};
