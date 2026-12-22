@@ -1,5 +1,6 @@
 import ImageKit, { toFile } from "@imagekit/nodejs";
 import jwt from "jsonwebtoken";
+import likeModel from "../models/likes.model.js";
 
 import postModel from "../models/post.model.js";
 
@@ -99,11 +100,24 @@ export const deletePost = async (req, res, next) => {
 
 export const getFeed = async (req, res, next) => {
   try {
-    const posts = await postModel
-      .find()
-      .sort({ createdAt: -1 })
-      .select("-createdAt -updatedAt -__v")
-      .populate("user", "username profilePicture");
+    const posts = await Promise.all(
+      (
+        await postModel
+          .find()
+          .sort({ createdAt: -1 })
+          .select("-createdAt -updatedAt -__v")
+          .populate("user", "username profilePicture")
+          .lean()
+      ).map(async (post) => {
+        const isLiked = await likeModel.findOne({
+          user: req.user.id,
+          post: post._id,
+        });
+        post.isLiked = !!isLiked;
+        post.likesCount = await likeModel.countDocuments({ post: post._id });
+        return post;
+      }),
+    );
 
     if (!posts) {
       return res.status(404).json({ message: "No posts found" });
@@ -112,6 +126,34 @@ export const getFeed = async (req, res, next) => {
     return res
       .status(200)
       .json({ message: "Feed fetched successfully", data: posts });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const likePost = async (req, res, next) => {
+  try {
+    const post = await postModel.findById(req.params.postId);
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+
+    const like = await likeModel.findOne({
+      user: req.user.id,
+      post: req.params.postId,
+    });
+
+    if (like) {
+      await likeModel.findByIdAndDelete(like._id);
+      return res.status(200).json({ message: "Post unliked successfully" });
+    }
+
+    await likeModel.create({
+      user: req.user.id,
+      post: req.params.postId,
+    });
+
+    return res.status(200).json({ message: "Post liked successfully" });
   } catch (err) {
     next(err);
   }

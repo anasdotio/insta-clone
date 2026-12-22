@@ -22,4 +22,5 @@ router.get("/:id", authenticate, postController.getPostById);
 
 router.delete("/:id", authenticate, postController.deletePost);
 
+router.post("/:postId/like", authenticate, postController.likePost);
 export default router;

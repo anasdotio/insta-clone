@@ -1,0 +1,23 @@
+@layer base {
+  .spin-loader {
+    width: 2rem;
+    height: 2rem;
+    color: #e879f9;
+    animation: spin-loader-rotate 1s linear infinite;
+  }
+
+  .spin-loader__track {
+    opacity: 0.25;
+  }
+
+  .spin-loader__arc {
+    opacity: 0.75;
+    fill: currentColor;
+  }
+}
+
+@keyframes spin-loader-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
