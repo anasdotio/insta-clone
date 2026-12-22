@@ -1,8 +1,8 @@
 import { useState } from "react";
-import axios from "axios";
 import "../style/form.scss";
 import { Eye, EyeOff } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
 
 const Login = () => {
   const [formData, setFormData] = useState<{ email: string; password: string }>(
@@ -12,7 +12,11 @@ const Login = () => {
     },
   );
 
+  const navigate = useNavigate();
+
   const [isPassShow, setIsPassShow] = useState(false);
+
+  const { handleLogin, error, loading } = useAuth();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -25,19 +29,13 @@ const Login = () => {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     // Handle form submission logic here
-
-    axios
-      .post("http://localhost:3000/api/auth/login", formData, {
-        withCredentials: true,
-      })
-      .then((res) => console.log(res.data));
-
-    console.log(formData);
+    handleLogin(formData).then((res: any) => res.id && navigate("/"));
   };
 
   return (
     <main>
       <div className="form-container">
+        {error && <p className="error-message">{error.message}</p>}
         <h1>Login</h1>
         <form onSubmit={handleSubmit}>
           <input
@@ -61,7 +59,9 @@ const Login = () => {
               {isPassShow ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
           </div>
-          <button type="submit">Login</button>
+          <button disabled={loading} type="submit">
+            {loading ? "Loading..." : "Login"}
+          </button>
           <p>
             Already have an account?{" "}
             <Link

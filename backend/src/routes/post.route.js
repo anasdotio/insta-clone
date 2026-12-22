@@ -16,6 +16,7 @@ router.post(
 );
 
 router.get("/", authenticate, postController.getPosts);
+router.get("/feed", authenticate, postController.getFeed);
 
 router.get("/:id", authenticate, postController.getPostById);
 

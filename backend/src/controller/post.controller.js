@@ -96,3 +96,23 @@ export const deletePost = async (req, res, next) => {
     next(err);
   }
 };
+
+export const getFeed = async (req, res, next) => {
+  try {
+    const posts = await postModel
+      .find()
+      .sort({ createdAt: -1 })
+      .select("-createdAt -updatedAt -__v")
+      .populate("user", "username profilePicture");
+
+    if (!posts) {
+      return res.status(404).json({ message: "No posts found" });
+    }
+
+    return res
+      .status(200)
+      .json({ message: "Feed fetched successfully", data: posts });
+  } catch (err) {
+    next(err);
+  }
+};
