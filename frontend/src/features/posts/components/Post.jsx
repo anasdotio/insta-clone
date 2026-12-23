@@ -1,10 +1,9 @@
 import React from "react";
 import { usePost } from "../hooks/usePost";
-import { useAuth } from "../../auth/hooks/useAuth";
+import DeletePostButton from "./DeletePostButton";
 
 const Post = ({ post }) => {
-  const { handleDeletePost, loading, handleLikePost } = usePost();
-  const { user } = useAuth(); // Access the user from AuthContext
+  const { loading, handleLikePost } = usePost();
   return (
     <article
       key={post._id}
@@ -40,15 +39,7 @@ const Post = ({ post }) => {
             </svg>
           </button>
           <div className="invisible absolute right-0 top-full z-10 mt-2 w-48 translate-y-1 rounded-xl border border-white/10 bg-[#242424] p-1.5 opacity-0 shadow-xl shadow-black/40 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-            {user && user.id === post.user._id && (
-              <button
-                onClick={() => handleDeletePost(post._id)}
-                disabled={loading}
-                className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-500 transition-colors hover:bg-white/5"
-              >
-                {loading ? "Deleting..." : "Delete"}
-              </button>
-            )}
+            <DeletePostButton post={post} />
             <button>report</button>
           </div>
         </div>
@@ -56,7 +47,7 @@ const Post = ({ post }) => {
 
       <img
         className="block max-h-[680px] w-full bg-black object-contain"
-        src={post.imgUrl}
+        src={post.postMedia.imgUrl}
         alt={`Post by ${post.user.username}`}
       />
 

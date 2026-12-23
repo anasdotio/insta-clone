@@ -23,10 +23,18 @@ export const usePost = () => {
   const handleDeletePost = async (postId) => {
     setLoading(true);
     setError(null);
-    const response = await deletePostApi(postId);
-    console.log("Delete Post API response:", response.data);
-    setFeed((prevFeed) => prevFeed.filter((post) => post._id !== postId));
-    setLoading(false);
+    try {
+      await deletePostApi(postId);
+      setFeed((prevFeed) => prevFeed.filter((post) => post._id !== postId));
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+          requestError?.message ||
+          "Unable to delete post.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCreatePost = async (formData) => {

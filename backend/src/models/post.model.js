@@ -6,9 +6,15 @@ const postSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    imgUrl: {
-      type: String,
-      required: true,
+    postMedia: {
+      imgUrl: {
+        type: String,
+        required: true,
+      },
+      id: {
+        type: String,
+        required: true,
+      },
     },
     user: {
       type: mongoose.Schema.Types.ObjectId,

@@ -22,14 +22,17 @@ export const createPost = async (req, res, next) => {
   const post = await postModel.create({
     user: req.user.id,
     caption: req.body.caption,
-    imgUrl: response.url,
+    postMedia: {
+      imgUrl: response.url,
+      id: response.fileId,
+    },
   });
 
   const data = {
     id: post._id,
     user: post.user,
     caption: post.caption,
-    imgUrl: post.imgUrl,
+    postMedia: post.postMedia,
   };
 
   return res.status(200).json({ message: "Post created successfully", data });
@@ -48,7 +51,7 @@ export const getPosts = async (req, res, next) => {
       id: post._id,
       user: post.user,
       caption: post.caption,
-      imgUrl: post.imgUrl,
+      postMedia: post.postMedia,
     }));
 
     return res
@@ -70,7 +73,7 @@ export const getPostById = async (req, res, next) => {
       id: post._id,
       user: post.user,
       caption: post.caption,
-      imgUrl: post.imgUrl,
+      postMedia: post.postMedia,
     };
 
     return res.status(200).json({ message: "Post fetched successfully", data });
@@ -91,6 +94,7 @@ export const deletePost = async (req, res, next) => {
         .status(403)
         .json({ message: "Unauthorized to delete this post" });
     }
+    await client.files.delete(post.postMedia.id);
     await postModel.findByIdAndDelete(req.params.id);
     return res.status(200).json({ message: "Post deleted successfully" });
   } catch (err) {
