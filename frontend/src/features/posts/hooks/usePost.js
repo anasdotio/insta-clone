@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useCallback, useContext } from "react";
 import { PostContext } from "../post.context";
 import {
   createPostApi,
@@ -11,17 +11,25 @@ export const usePost = () => {
   const { loading, error, feed, setFeed, setPosts, setLoading, setError } =
     useContext(PostContext);
 
-  const handleFeed = async () => {
+  const handleFeed = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const response = await getFeedApi();
-    console.log("Get Feed API response:", response.data);
-    setFeed(response.data);
-    setLoading(false);
-  };
+
+    try {
+      const response = await getFeedApi();
+      setFeed(response.data);
+    } catch (requestError) {
+      setError(
+        requestError?.response?.data?.message ||
+          requestError?.message ||
+          "Unable to fetch feed.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [setFeed, setLoading, setError]);
 
   const handleDeletePost = async (postId) => {
-    setLoading(true);
     setError(null);
     try {
       await deletePostApi(postId);
@@ -32,8 +40,6 @@ export const usePost = () => {
           requestError?.message ||
           "Unable to delete post.",
       );
-    } finally {
-      setLoading(false);
     }
   };
 
