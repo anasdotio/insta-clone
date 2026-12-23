@@ -1,8 +1,10 @@
 import React from "react";
 import { usePost } from "../hooks/usePost";
+import { useAuth } from "../../auth/hooks/useAuth";
 
 const Post = ({ post }) => {
   const { handleDeletePost, loading, handleLikePost } = usePost();
+  const { user } = useAuth(); // Access the user from AuthContext
   return (
     <article
       key={post._id}
@@ -38,26 +40,15 @@ const Post = ({ post }) => {
             </svg>
           </button>
           <div className="invisible absolute right-0 top-full z-10 mt-2 w-48 translate-y-1 rounded-xl border border-white/10 bg-[#242424] p-1.5 opacity-0 shadow-xl shadow-black/40 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-            <button
-              disabled={loading}
-              onClick={() => handleDeletePost(post._id)}
-              type="button"
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-rose-400 transition-colors hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-            >
-              <svg
-                aria-hidden="true"
-                className="h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            {user && user.id === post.user._id && (
+              <button
+                onClick={() => handleDeletePost(post._id)}
+                disabled={loading}
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-500 transition-colors hover:bg-white/5"
               >
-                <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
-              </svg>
-              {loading ? "Deleting..." : "Delete"}
-            </button>
+                {loading ? "Deleting..." : "Delete"}
+              </button>
+            )}
             <button>report</button>
           </div>
         </div>

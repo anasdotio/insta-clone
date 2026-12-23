@@ -13,3 +13,8 @@ export const registerApi = async (username, email, password) => {
   });
   return response.data;
 };
+
+export const getMeApi = async () => {
+  const response = await http.get("/auth/get-me");
+  return response.data;
+};
