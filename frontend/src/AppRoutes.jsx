@@ -1,36 +1,70 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
 import Feed from "./features/posts/pages/Feed";
 import CreatePost from "./features/posts/pages/CreatePost";
+import CommentPage from "./features/comments/pages/CommentPage";
 import Protected from "./features/shared/components/Protected";
-const AppRoutes = () => {
+
+const AppRouteContent = () => {
+  const location = useLocation();
+  const backgroundLocation = location.state?.backgroundLocation;
+
   return (
     <>
-      <BrowserRouter>
+      <Routes location={backgroundLocation || location}>
+        <Route
+          path="/"
+          element={
+            <Protected>
+              <Feed />
+            </Protected>
+          }
+        />
+        <Route
+          path="/create"
+          element={
+            <Protected>
+              <CreatePost />
+            </Protected>
+          }
+        />
+        <Route
+          path="/p/:postId"
+          element={
+            <Protected>
+              <CommentPage />
+            </Protected>
+          }
+        />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Routes>
+      {backgroundLocation && (
         <Routes>
           <Route
-            path="/"
+            path="/p/:postId"
             element={
               <Protected>
-                <Feed />
+                <CommentPage />
               </Protected>
             }
           />
-          <Route
-            path="/create"
-            element={
-              <Protected>
-                <CreatePost />
-              </Protected>
-            }
-          />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
         </Routes>
-      </BrowserRouter>
+      )}
     </>
   );
 };
+
+const AppRoutes = () => (
+  <BrowserRouter>
+    <AppRouteContent />
+  </BrowserRouter>
+);
 
 export default AppRoutes;

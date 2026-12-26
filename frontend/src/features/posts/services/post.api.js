@@ -6,6 +6,11 @@ export const getFeedApi = async () => {
   return response.data;
 };
 
+export const getPostByIdApi = async (postId) => {
+  const response = await http.get(`/posts/${postId}`);
+  return response.data;
+};
+
 export const createPostApi = async (formData) => {
   const response = await http.post("/posts", formData);
   return response.data;

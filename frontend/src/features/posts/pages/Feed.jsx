@@ -1,22 +1,32 @@
-import React, { useEffect } from "react";
-import { usePost } from "../hooks/usePost";
+import { useFeed } from "../hooks/usePost";
 import Post from "../components/Post";
 import FeedHeader from "../components/FeedHeader";
 import FollowSideBar from "../../follow/pages/FollowSideBar";
 
 const Feed = () => {
-  const { loading, feed, handleFeed } = usePost();
-
-  useEffect(() => {
-    handleFeed();
-  }, []);
+  const { data: feed = [], isPending, error, refetch } = useFeed();
 
   return (
     <main className="min-h-screen bg-[#141414]  text-[#f5f5f5]  flex ">
       <FollowSideBar />
       <div className="mx-auto w-full max-w-xl flex flex-col  flex-1">
         <FeedHeader />
-        {loading ? (
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300"
+          >
+            <p>{error.message || "Unable to load your feed."}</p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="mt-2 font-semibold underline underline-offset-2"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {isPending ? (
           <div className="flex flex-col gap-8" aria-label="Loading feed">
             {[0, 1].map((item) => (
               <div
@@ -31,7 +41,7 @@ const Feed = () => {
               </div>
             ))}
           </div>
-        ) : feed && feed.length > 0 ? (
+        ) : error ? null : feed.length > 0 ? (
           <section className="flex flex-col gap-8" aria-label="Recent posts">
             {feed.map((post) => (
               <Post key={post._id} post={post} />

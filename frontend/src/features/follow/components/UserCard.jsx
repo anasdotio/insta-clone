@@ -1,23 +1,31 @@
-import React from "react";
-import { useFollow } from "../hooks/useFollow";
+import { useFollowUser } from "../hooks/useFollow";
 
 const UserCard = ({ user }) => {
-  const { loading, handleFollowUser } = useFollow();
+  const followMutation = useFollowUser();
   return (
-    <div className="flex items-center justify-between  bg-gray-800 rounded p-1">
-      <div className="flex items-center gap-2">
-        <img
-          className="w-10 h-10 rounded-full"
-          src={user.profilePicture}
-          alt={user.username}
-        />
-        <h3 className="text-white">{user.username}</h3>
-      </div>
-      <div>
-        <button disabled={loading} onClick={() => handleFollowUser(user._id)}>
-          {loading ? "Loading..." : "Follow"}
+    <div>
+      <div className="flex items-center justify-between rounded bg-gray-800 p-1">
+        <div className="flex items-center gap-2">
+          <img
+            className="h-10 w-10 rounded-full"
+            src={user.profilePicture}
+            alt={user.username}
+          />
+          <h3 className="text-white">{user.username}</h3>
+        </div>
+        <button
+          disabled={followMutation.isPending}
+          onClick={() => followMutation.mutate(user._id)}
+          type="button"
+        >
+          {followMutation.isPending ? "Loading..." : "Follow"}
         </button>
       </div>
+      {followMutation.isError && (
+        <p role="alert" className="mt-1 text-xs text-rose-300">
+          {followMutation.error.message || "Unable to follow this user."}
+        </p>
+      )}
     </div>
   );
 };

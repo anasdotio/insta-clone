@@ -1,76 +1,51 @@
-import { useCallback, useContext } from "react";
-import { AuthContext } from "../auth.context";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMeApi, loginApi, registerApi } from "../services/auth.api";
+import { queryKeys } from "../../../queryKeys";
 
 export const useAuth = () => {
-  const {
-    user,
-    setUser,
-    loading,
-    setLoading,
-    error,
-    setError,
-    initializing,
-    setInitializing,
-  } = useContext(AuthContext);
+  const queryClient = useQueryClient();
+  const userQuery = useQuery({
+    queryKey: queryKeys.auth.me,
+    queryFn: async () => {
+      try {
+        const response = await getMeApi();
+        return response.data;
+      } catch (error) {
+        if (error.status === 401) return null;
+        throw error;
+      }
+    },
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
 
-  const handleLogin = async (userData) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await loginApi(userData.email, userData.password);
-      setUser(response.data);
-      console.log("Login API response:", response.data);
-      setLoading(false);
+  const loginMutation = useMutation({
+    mutationFn: async ({ email, password }) => {
+      const response = await loginApi(email, password);
       return response.data;
-    } catch (requestError) {
-      setError(requestError);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    onSuccess: (user) => queryClient.setQueryData(queryKeys.auth.me, user),
+  });
 
-  const handleRegister = async (userData) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await registerApi(
-        userData.username,
-        userData.email,
-        userData.password,
-      );
-      setUser(response.data);
-      console.log("Register API response:", response.data);
-      setLoading(false);
+  const registerMutation = useMutation({
+    mutationFn: async ({ username, email, password }) => {
+      const response = await registerApi(username, email, password);
       return response.data;
-    } catch (requestError) {
-      setError(requestError);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const checkAuth = useCallback(async () => {
-    try {
-      const response = await getMeApi();
-      console.log("Check Auth API response:", response.data);
-      setUser(response.data);
-    } catch (requestError) {
-      setError(requestError);
-      setUser(null); // Clear user state on error
-    } finally {
-      setInitializing(false); // Set initializing to false after the check
-    }
-  }, [setUser, setInitializing]);
+    },
+    onSuccess: (user) => queryClient.setQueryData(queryKeys.auth.me, user),
+  });
 
   return {
-    user,
-    loading,
-    error,
-    initializing,
-    handleLogin,
-    handleRegister,
-    checkAuth,
+    user: userQuery.data ?? null,
+    initializing: userQuery.isPending,
+    authError: userQuery.error,
+    refetchUser: userQuery.refetch,
+    loading: loginMutation.isPending || registerMutation.isPending,
+    error:
+      loginMutation.error ||
+      registerMutation.error ||
+      (userQuery.isError ? userQuery.error : null),
+    handleLogin: loginMutation.mutate,
+    handleRegister: registerMutation.mutate,
   };
 };

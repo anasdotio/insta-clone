@@ -1,68 +1,57 @@
-import { useContext } from "react";
-import { FollowContext } from "../follow.context";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../../queryKeys";
 import {
-  followingUserApi,
   followersUserApi,
+  followingUserApi,
   followUserApi,
   otherUserApi,
 } from "../services/follow.api";
 
-export const useFollow = () => {
-  const {
-    loading,
-    error,
-    following,
-    followers,
-    setLoading,
-    setError,
-    otherUser,
-    setFollowing,
-    setFollowers,
-    setOtherUser,
-  } = useContext(FollowContext);
-
-  const handleGetFollowLists = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [followingResponse, followersResponse, otherUsersResponse] =
-        await Promise.all([
-          followingUserApi(),
-          followersUserApi(),
-          otherUserApi(),
-        ]);
-      setFollowing(followingResponse.data ?? []);
-      setFollowers(followersResponse.data ?? []);
-      setOtherUser(otherUsersResponse.data ?? []);
-    } catch (requestError) {
-      setError(requestError);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleFollowUser = async (userId) => {
-    setLoading(true);
-    setError(null);
-    try {
-      await followUserApi(userId);
-      const response = await followingUserApi();
-      setFollowing(response.data ?? []);
-      setLoading(false);
-    } catch (requestError) {
-      setError(requestError);
-    } finally {
-      setLoading(false);
-    }
-  };
+export const useFollowLists = () => {
+  const followingQuery = useQuery({
+    queryKey: queryKeys.follow.following,
+    queryFn: async () => (await followingUserApi()).data ?? [],
+  });
+  const followersQuery = useQuery({
+    queryKey: queryKeys.follow.followers,
+    queryFn: async () => (await followersUserApi()).data ?? [],
+  });
+  const otherUsersQuery = useQuery({
+    queryKey: queryKeys.follow.otherUsers,
+    queryFn: async () => (await otherUserApi()).data ?? [],
+  });
 
   return {
-    loading,
-    error,
-    following,
-    followers,
-    otherUser,
-    handleGetFollowLists,
-    handleFollowUser,
+    following: followingQuery.data || [],
+    followers: followersQuery.data || [],
+    otherUser: otherUsersQuery.data || [],
+    loading:
+      followingQuery.isPending ||
+      followersQuery.isPending ||
+      otherUsersQuery.isPending,
+    error:
+      followingQuery.error ||
+      followersQuery.error ||
+      otherUsersQuery.error,
   };
+};
+
+export const useFollowUser = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: followUserApi,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.follow.following,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.follow.followers,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.follow.otherUsers,
+        }),
+      ]),
+  });
 };

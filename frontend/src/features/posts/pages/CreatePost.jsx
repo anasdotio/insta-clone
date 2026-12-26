@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { usePost } from "../hooks/usePost";
+import { useCreatePost } from "../hooks/usePost";
 
 const CreatePost = () => {
   const [caption, setCaption] = useState("");
   const [image, setImage] = useState(null);
-  const { loading, error, handleCreatePost } = usePost();
+  const createPostMutation = useCreatePost();
   const navigate = useNavigate();
 
   const handleSubmit = async (event) => {
@@ -19,10 +19,9 @@ const CreatePost = () => {
     formData.append("caption", caption);
     formData.append("image", image);
 
-    const createdPost = await handleCreatePost(formData);
-    if (createdPost) {
-      navigate("/");
-    }
+    createPostMutation.mutate(formData, {
+      onSuccess: () => navigate("/"),
+    });
   };
 
   return (
@@ -92,21 +91,22 @@ const CreatePost = () => {
               />
             </div>
 
-            {error && (
+            {createPostMutation.isError && (
               <p
                 role="alert"
                 className="rounded-lg border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300"
               >
-                {error}
+                {createPostMutation.error.message ||
+                  "Unable to publish your post."}
               </p>
             )}
 
             <button
               type="submit"
-              disabled={loading || !image}
+              disabled={createPostMutation.isPending || !image}
               className="inline-flex w-full items-center justify-center rounded-xl bg-fuchsia-500 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-fuchsia-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:self-end"
             >
-              {loading ? "Publishing..." : "Share post"}
+              {createPostMutation.isPending ? "Publishing..." : "Share post"}
             </button>
           </form>
         </section>

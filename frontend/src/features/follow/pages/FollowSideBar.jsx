@@ -1,5 +1,4 @@
-import React, { useEffect } from "react";
-import { useFollow } from "../hooks/useFollow";
+import { useFollowLists } from "../hooks/useFollow";
 import FollowersCard from "../components/FollowersCard";
 import FollowingCard from "../components/FollowingCard";
 import OtherUsersCard from "../components/OtherUsersCard";
@@ -12,13 +11,8 @@ const FollowSideBar = () => {
     error,
     following,
     followers,
-    handleGetFollowLists,
     otherUser,
-  } = useFollow();
-
-  useEffect(() => {
-    handleGetFollowLists();
-  }, []);
+  } = useFollowLists();
   return (
     <div className="w-70 p-1 flex-shrink-0 sticky top-0 h-screen flex flex-col gap-4">
       {user && (

@@ -22,8 +22,9 @@ const Register = () => {
   };
   const handleRegisterSubmit = (e) => {
     e.preventDefault();
-    // Handle registration logic here
-    handleRegister(formData).then((res) => res?.id && navigate("/"));
+    handleRegister(formData, {
+      onSuccess: (user) => user?.id && navigate("/"),
+    });
   };
   return (
     <div>

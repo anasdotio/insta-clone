@@ -64,17 +64,20 @@ export const getPosts = async (req, res, next) => {
 
 export const getPostById = async (req, res, next) => {
   try {
-    const post = await postModel.findById(req.params.id);
+    const post = await postModel
+      .findById(req.params.id)
+      .populate("user", "username profilePicture")
+      .lean();
     if (!post) {
       return res.status(404).json({ message: "Post not found" });
     }
 
-    const data = {
-      id: post._id,
-      user: post.user,
-      caption: post.caption,
-      postMedia: post.postMedia,
-    };
+    const isLiked = await likeModel.findOne({
+      user: req.user.id,
+      post: post._id,
+    });
+    const likesCount = await likeModel.countDocuments({ post: post._id });
+    const data = { ...post, isLiked: Boolean(isLiked), likesCount };
 
     return res.status(200).json({ message: "Post fetched successfully", data });
   } catch (err) {

@@ -1,106 +1,114 @@
-import { useCallback, useContext } from "react";
-import { PostContext } from "../post.context";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   createPostApi,
   deletePostApi,
   getFeedApi,
+  getPostByIdApi,
   likePostApi,
 } from "../services/post.api";
+import { queryKeys } from "../../../queryKeys";
 
-export const usePost = () => {
-  const { loading, error, feed, setFeed, setPosts, setLoading, setError } =
-    useContext(PostContext);
-
-  const handleFeed = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
+export const useFeed = () =>
+  useQuery({
+    queryKey: queryKeys.posts.feed,
+    queryFn: async () => {
       const response = await getFeedApi();
-      setFeed(response.data);
-    } catch (requestError) {
-      setError(
-        requestError?.response?.data?.message ||
-          requestError?.message ||
-          "Unable to fetch feed.",
+      return response.data;
+    },
+  });
+
+export const usePostById = (postId, initialPost) =>
+  useQuery({
+    queryKey: queryKeys.posts.detail(postId),
+    queryFn: async () => {
+      const response = await getPostByIdApi(postId);
+      return response.data;
+    },
+    enabled: Boolean(postId),
+    initialData: initialPost || undefined,
+  });
+
+export const useCreatePost = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createPostApi,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.posts.feed }),
+  });
+};
+
+export const useDeletePost = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deletePostApi,
+    onSuccess: (_response, postId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.posts.feed }),
+        queryClient.removeQueries({
+          queryKey: queryKeys.posts.detail(postId),
+          exact: true,
+        }),
+      ]),
+  });
+};
+
+export const useLikePost = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: likePostApi,
+    onMutate: async (postId) => {
+      const feedKey = queryKeys.posts.feed;
+      const detailKey = queryKeys.posts.detail(postId);
+
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: feedKey }),
+        queryClient.cancelQueries({ queryKey: detailKey }),
+      ]);
+
+      const previousFeed = queryClient.getQueryData(feedKey);
+      const previousPost = queryClient.getQueryData(detailKey);
+      const toggleLike = (post) => ({
+        ...post,
+        isLiked: !post.isLiked,
+        likesCount: Math.max(
+          0,
+          (post.likesCount || 0) + (post.isLiked ? -1 : 1),
+        ),
+      });
+
+      queryClient.setQueryData(feedKey, (posts) =>
+        posts?.map((post) =>
+          post._id === postId ? toggleLike(post) : post,
+        ),
       );
-    } finally {
-      setLoading(false);
-    }
-  }, [setFeed, setLoading, setError]);
-
-  const handleDeletePost = async (postId) => {
-    setError(null);
-    try {
-      await deletePostApi(postId);
-      setFeed((prevFeed) => prevFeed.filter((post) => post._id !== postId));
-    } catch (requestError) {
-      setError(
-        requestError?.response?.data?.message ||
-          requestError?.message ||
-          "Unable to delete post.",
+      queryClient.setQueryData(
+        detailKey,
+        previousPost ? toggleLike(previousPost) : previousPost,
       );
-    }
-  };
 
-  const handleCreatePost = async (formData) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      return await createPostApi(formData);
-    } catch (requestError) {
-      setError(
-        requestError?.response?.data?.message ||
-          requestError?.message ||
-          "Unable to create post.",
-      );
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLikePost = async (postId) => {
-    setError(null);
-    const previousFeed = feed; // Store the previous feed state
-
-    setFeed((prevFeed) =>
-      prevFeed.map((post) =>
-        post._id === postId
-          ? {
-              ...post,
-              isLiked: !post.isLiked,
-              likesCount: post.isLiked
-                ? post.likesCount - 1
-                : post.likesCount + 1,
-            }
-          : post,
-      ),
-    );
-
-    try {
-      const response = await likePostApi(postId);
-      console.log("Like Post API response:", response.data);
-    } catch (requestError) {
-      // Revert the feed state to the previous state in case of an error
-      setFeed(previousFeed);
-      setError(
-        requestError?.response?.data?.message ||
-          requestError?.message ||
-          "Unable to like post.",
-      );
-      return null;
-    }
-  };
-
-  return {
-    loading,
-    error,
-    feed,
-    handleFeed,
-    handleDeletePost,
-    handleCreatePost,
-    handleLikePost,
-  };
+      return { previousFeed, previousPost, feedKey, detailKey };
+    },
+    onError: (_error, _postId, context) => {
+      if (context?.previousFeed !== undefined) {
+        queryClient.setQueryData(context.feedKey, context.previousFeed);
+      }
+      if (context?.previousPost !== undefined) {
+        queryClient.setQueryData(context.detailKey, context.previousPost);
+      }
+    },
+    onSettled: (_response, _error, postId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.posts.feed }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.posts.detail(postId),
+        }),
+      ]),
+  });
 };

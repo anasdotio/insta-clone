@@ -1,31 +1,12 @@
-import { useEffect } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import AppRoutes from "./AppRoutes";
-import AuthProvider from "./features/auth/auth.context";
-import { useAuth } from "./features/auth/hooks/useAuth";
-import FollowProvider from "./features/follow/follow.context";
-import PostProvider from "./features/posts/post.context";
-
-function AppContent() {
-  const { checkAuth } = useAuth();
-
-  useEffect(() => {
-    checkAuth();
-  }, [checkAuth]);
-
-  return (
-    <PostProvider>
-      <FollowProvider>
-        <AppRoutes />
-      </FollowProvider>
-    </PostProvider>
-  );
-}
+import { queryClient } from "./queryClient";
 
 function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AppRoutes />
+    </QueryClientProvider>
   );
 }
 

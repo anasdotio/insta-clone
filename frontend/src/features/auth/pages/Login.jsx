@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import SpinLoader from "../../shared/components/SpinLoader";
@@ -12,8 +12,10 @@ const Login = () => {
   const { loading, handleLogin, error } = useAuth();
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Handle login logic here
-    handleLogin({ email, password }).then((res) => res?.id && navigate("/"));
+    handleLogin(
+      { email, password },
+      { onSuccess: (user) => user?.id && navigate("/") },
+    );
     setEmail("");
     setPassword("");
   };
