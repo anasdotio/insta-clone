@@ -8,6 +8,7 @@ import {
   deletePostApi,
   getFeedApi,
   getPostByIdApi,
+  getPostStatusesApi,
   likePostApi,
 } from "../services/post.api";
 import { queryKeys } from "../../../queryKeys";
@@ -32,13 +33,31 @@ export const usePostById = (postId, initialPost) =>
     initialData: initialPost || undefined,
   });
 
+export const usePostStatuses = () =>
+  useQuery({
+    queryKey: queryKeys.posts.statuses,
+    queryFn: async () => {
+      const response = await getPostStatusesApi();
+      return response.data;
+    },
+    refetchInterval: (query) =>
+      query.state.data?.some((post) =>
+        ["queued", "processing"].includes(post.uploadStatus),
+      )
+        ? 3000
+        : false,
+  });
+
 export const useCreatePost = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: createPostApi,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.posts.feed }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.posts.feed }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.posts.statuses }),
+      ]),
   });
 };
 

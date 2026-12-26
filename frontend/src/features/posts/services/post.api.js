@@ -16,6 +16,11 @@ export const createPostApi = async (formData) => {
   return response.data;
 };
 
+export const getPostStatusesApi = async () => {
+  const response = await http.get("/posts/status");
+  return response.data;
+};
+
 export const deletePostApi = async (postId) => {
   const response = await http.delete(`/posts/${postId}`);
   console.log("Delete Post API response:", response.data);

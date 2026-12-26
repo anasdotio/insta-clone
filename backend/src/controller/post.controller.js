@@ -1,47 +1,66 @@
-import ImageKit, { toFile } from "@imagekit/nodejs";
-import jwt from "jsonwebtoken";
 import likeModel from "../models/likes.model.js";
-
 import postModel from "../models/post.model.js";
-
-const client = new ImageKit({
-  privateKey: "private_hOOJhqlo7ijM374gbt+xiFyfoIQ=",
-});
+import imagekit from "../config/imagekit.config.js";
+import postUploadQueue from "../queues/post-upload.queue.js";
 
 export const createPost = async (req, res, next) => {
-  const response = await client.files.upload({
-    file: await toFile(Buffer.from(req.file.buffer), "file"),
-    fileName: req.file.originalname + "-" + Date.now(),
-    folder: "insta-clone",
-  });
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "An image is required" });
+    }
+    if (!req.file.mimetype.startsWith("image/")) {
+      return res.status(400).json({ message: "Only image files are allowed" });
+    }
 
-  if (!response) {
-    return res.status(500).json({ message: "Failed to upload image" });
+    const post = await postModel.create({
+      user: req.user.id,
+      caption: req.body.caption,
+      uploadStatus: "queued",
+    });
+
+    try {
+      await postUploadQueue.add(
+        "upload-post-image",
+        {
+          postId: post.id,
+          image: req.file.buffer.toString("base64"),
+        },
+        {
+          jobId: post.id,
+          attempts: 3,
+          backoff: { type: "exponential", delay: 1000 },
+          removeOnComplete: true,
+          removeOnFail: true,
+        },
+      );
+    } catch (error) {
+      await postModel.findByIdAndDelete(post.id);
+      throw error;
+    }
+
+    return res.status(202).json({
+      message: "Post upload queued successfully",
+      data: {
+        id: post.id,
+        caption: post.caption,
+        uploadStatus: post.uploadStatus,
+      },
+    });
+  } catch (err) {
+    next(err);
   }
-
-  const post = await postModel.create({
-    user: req.user.id,
-    caption: req.body.caption,
-    postMedia: {
-      imgUrl: response.url,
-      id: response.fileId,
-    },
-  });
-
-  const data = {
-    id: post._id,
-    user: post.user,
-    caption: post.caption,
-    postMedia: post.postMedia,
-  };
-
-  return res.status(200).json({ message: "Post created successfully", data });
 };
 
 export const getPosts = async (req, res, next) => {
   try {
     const posts = await postModel
-      .find({ user: req.user.id })
+      .find({
+        user: req.user.id,
+        $or: [
+          { uploadStatus: "completed" },
+          { uploadStatus: { $exists: false } },
+        ],
+      })
       .sort({ createdAt: -1 });
     if (!posts) {
       return res.status(404).json({ message: "No posts found" });
@@ -62,10 +81,38 @@ export const getPosts = async (req, res, next) => {
   }
 };
 
+export const getPostStatuses = async (req, res, next) => {
+  try {
+    const posts = await postModel
+      .find({ user: req.user.id })
+      .select("caption uploadStatus uploadError postMedia createdAt")
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+
+    const data = posts.map((post) => ({
+      ...post,
+      uploadStatus: post.uploadStatus || "completed",
+    }));
+
+    return res
+      .status(200)
+      .json({ message: "Post statuses fetched successfully", data });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const getPostById = async (req, res, next) => {
   try {
     const post = await postModel
-      .findById(req.params.id)
+      .findOne({
+        _id: req.params.id,
+        $or: [
+          { uploadStatus: "completed" },
+          { uploadStatus: { $exists: false } },
+        ],
+      })
       .populate("user", "username profilePicture")
       .lean();
     if (!post) {
@@ -97,7 +144,9 @@ export const deletePost = async (req, res, next) => {
         .status(403)
         .json({ message: "Unauthorized to delete this post" });
     }
-    await client.files.delete(post.postMedia.id);
+    if (post.postMedia?.id) {
+      await imagekit.files.delete(post.postMedia.id);
+    }
     await postModel.findByIdAndDelete(req.params.id);
     return res.status(200).json({ message: "Post deleted successfully" });
   } catch (err) {
@@ -110,7 +159,12 @@ export const getFeed = async (req, res, next) => {
     const posts = await Promise.all(
       (
         await postModel
-          .find()
+          .find({
+            $or: [
+              { uploadStatus: "completed" },
+              { uploadStatus: { $exists: false } },
+            ],
+          })
           .sort({ createdAt: -1 })
           .select("-createdAt -updatedAt -__v")
           .populate("user", "username profilePicture")

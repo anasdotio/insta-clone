@@ -8,6 +8,7 @@ import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
 import Feed from "./features/posts/pages/Feed";
 import CreatePost from "./features/posts/pages/CreatePost";
+import PostStatuses from "./features/posts/pages/PostStatuses";
 import CommentPage from "./features/comments/pages/CommentPage";
 import Protected from "./features/shared/components/Protected";
 
@@ -31,6 +32,14 @@ const AppRouteContent = () => {
           element={
             <Protected>
               <CreatePost />
+            </Protected>
+          }
+        />
+        <Route
+          path="/posts/status"
+          element={
+            <Protected>
+              <PostStatuses />
             </Protected>
           }
         />

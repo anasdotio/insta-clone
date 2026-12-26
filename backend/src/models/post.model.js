@@ -9,12 +9,19 @@ const postSchema = new mongoose.Schema(
     postMedia: {
       imgUrl: {
         type: String,
-        required: true,
       },
       id: {
         type: String,
-        required: true,
       },
+    },
+    uploadStatus: {
+      type: String,
+      enum: ["queued", "processing", "completed", "failed"],
+      default: "completed",
+    },
+    uploadError: {
+      type: String,
+      default: null,
     },
     user: {
       type: mongoose.Schema.Types.ObjectId,

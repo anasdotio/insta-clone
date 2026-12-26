@@ -13,5 +13,6 @@ export const queryKeys = {
   posts: {
     feed: ["posts", "feed"],
     detail: (postId) => ["posts", "detail", postId],
+    statuses: ["posts", "statuses"],
   },
 };

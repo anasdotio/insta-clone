@@ -20,7 +20,7 @@ const CreatePost = () => {
     formData.append("image", image);
 
     createPostMutation.mutate(formData, {
-      onSuccess: () => navigate("/"),
+      onSuccess: () => navigate("/posts/status"),
     });
   };
 
@@ -44,7 +44,7 @@ const CreatePost = () => {
               Create a post
             </h1>
             <p className="mt-2 text-sm text-zinc-400">
-              Choose an image and add a caption for your feed.
+              Choose an image and add a caption. You can leave while it uploads.
             </p>
           </header>
 
@@ -106,7 +106,7 @@ const CreatePost = () => {
               disabled={createPostMutation.isPending || !image}
               className="inline-flex w-full items-center justify-center rounded-xl bg-fuchsia-500 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-fuchsia-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:self-end"
             >
-              {createPostMutation.isPending ? "Publishing..." : "Share post"}
+              {createPostMutation.isPending ? "Queueing..." : "Share post"}
             </button>
           </form>
         </section>

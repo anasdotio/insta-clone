@@ -2,6 +2,7 @@ import express from "express";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import multer from "multer";
 
 import authRoutes from "./routes/auth.route.js";
 import postRoutes from "./routes/post.route.js";
@@ -41,7 +42,8 @@ app.get("/api/health", (req, res) => {
 
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ error: err.message, stack: err.stack });
+  const status = err instanceof multer.MulterError ? 400 : 500;
+  res.status(status).json({ message: err.message });
 });
 
 export default app;
